@@ -155,12 +155,100 @@ const dummyProfiles: Profile[] = [
   },
 ]
 
+type ProfileFormProps = {
+  form: ProfileInput
+  submitLabel: string
+  onCancel?: () => void
+  onChange: (profile: ProfileInput) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+}
+
+function ProfileForm({
+  form,
+  submitLabel,
+  onCancel,
+  onChange,
+  onSubmit,
+}: ProfileFormProps) {
+  return (
+    <form className="profile-form" onSubmit={onSubmit}>
+      <label>
+        名前
+        <input
+          type="text"
+          value={form.name}
+          onChange={(event) => onChange({ ...form, name: event.target.value })}
+          placeholder="山田 太郎"
+          maxLength={40}
+          required
+        />
+      </label>
+
+      <div className="form-grid">
+        <label>
+          年齢
+          <input
+            type="number"
+            min="0"
+            max="120"
+            value={form.age}
+            onChange={(event) =>
+              onChange({ ...form, age: Number(event.target.value) })
+            }
+            required
+          />
+        </label>
+
+        <label>
+          性別
+          <select
+            value={form.gender}
+            onChange={(event) =>
+              onChange({ ...form, gender: event.target.value as Gender })
+            }
+          >
+            {genders.map((gender) => (
+              <option key={gender} value={gender}>
+                {gender}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <label>
+        自己紹介
+        <textarea
+          value={form.bio}
+          onChange={(event) => onChange({ ...form, bio: event.target.value })}
+          placeholder="好きなこと、得意なこと、ひとこと紹介など"
+          rows={5}
+          maxLength={240}
+          required
+        />
+      </label>
+
+      <div className="form-actions">
+        <button type="submit" className="primary-button">
+          {submitLabel}
+        </button>
+        {onCancel && (
+          <button type="button" className="ghost-button" onClick={onCancel}>
+            キャンセル
+          </button>
+        )}
+      </div>
+    </form>
+  )
+}
+
 function App() {
   const [profiles, setProfiles] = useState<Profile[]>(dummyProfiles)
-  const [form, setForm] = useState<ProfileInput>(emptyProfile)
+  const [addForm, setAddForm] = useState<ProfileInput>(emptyProfile)
+  const [editForm, setEditForm] = useState<ProfileInput>(emptyProfile)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [isAddOpen, setIsAddOpen] = useState(false)
   const [page, setPage] = useState(1)
-  const [isSaving, setIsSaving] = useState(false)
   const [message, setMessage] = useState('')
 
   const pageCount = Math.max(1, Math.ceil(profiles.length / pageSize))
@@ -169,62 +257,83 @@ function App() {
     return profiles.slice(start, start + pageSize)
   }, [page, profiles])
 
-  const resetForm = () => {
-    setForm(emptyProfile)
-    setEditingId(null)
+  const normalizeProfile = (profile: ProfileInput) => ({
+    ...profile,
+    name: profile.name.trim(),
+    bio: profile.bio.trim(),
+    age: Number(profile.age),
+  })
+
+  const validateProfile = (profile: ProfileInput) => {
+    if (!profile.name.trim() || !profile.bio.trim()) {
+      setMessage('名前と自己紹介を入力してください。')
+      return false
+    }
+
+    return true
   }
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const openAddModal = () => {
+    setAddForm(emptyProfile)
+    setIsAddOpen(true)
+    setMessage('')
+  }
+
+  const closeAddModal = () => {
+    setIsAddOpen(false)
+    setAddForm(emptyProfile)
+  }
+
+  const handleAddSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (!form.name.trim() || !form.bio.trim()) {
-      setMessage('名前と自己紹介を入力してください。')
+    if (!validateProfile(addForm)) {
       return
     }
 
-    setIsSaving(true)
-    setMessage('')
-
-    const profile = {
-      ...form,
-      name: form.name.trim(),
-      bio: form.bio.trim(),
-      age: Number(form.age),
+    const nextProfile = {
+      id: crypto.randomUUID(),
+      ...normalizeProfile(addForm),
     }
 
-    if (editingId) {
-      setProfiles((currentProfiles) =>
-        currentProfiles.map((currentProfile) =>
-          currentProfile.id === editingId
-            ? { id: editingId, ...profile }
-            : currentProfile,
-        ),
-      )
-      setMessage('更新しました。')
-    } else {
-      const nextProfile = {
-        id: crypto.randomUUID(),
-        ...profile,
-      }
-
-      setProfiles((currentProfiles) => [nextProfile, ...currentProfiles])
-      setPage(1)
-      setMessage('追加しました。')
-    }
-
-    resetForm()
-    setIsSaving(false)
+    setProfiles((currentProfiles) => [nextProfile, ...currentProfiles])
+    closeAddModal()
+    setPage(1)
+    setMessage('追加しました。')
   }
 
   const startEdit = (profile: Profile) => {
     setEditingId(profile.id)
-    setForm({
+    setEditForm({
       name: profile.name,
       age: profile.age,
       gender: profile.gender,
       bio: profile.bio,
     })
     setMessage('')
+  }
+
+  const cancelEdit = () => {
+    setEditingId(null)
+    setEditForm(emptyProfile)
+  }
+
+  const handleUpdateSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    if (!editingId || !validateProfile(editForm)) {
+      return
+    }
+
+    setProfiles((currentProfiles) =>
+      currentProfiles.map((currentProfile) =>
+        currentProfile.id === editingId
+          ? { id: editingId, ...normalizeProfile(editForm) }
+          : currentProfile,
+      ),
+    )
+    cancelEdit()
+    setMessage('更新しました。')
   }
 
   const handleDelete = async (profile: Profile) => {
@@ -245,97 +354,69 @@ function App() {
     setMessage('削除しました。')
 
     if (editingId === profile.id) {
-      resetForm()
+      cancelEdit()
     }
   }
 
   const changePage = (nextPage: number) => {
     setPage(Math.min(Math.max(nextPage, 1), pageCount))
+    cancelEdit()
   }
 
   return (
     <main className="app-shell">
-      <section className="panel form-panel" aria-labelledby="form-title">
-        <div className="section-heading">
+      <section className="page-header" aria-labelledby="page-title">
+        <div>
           <p className="eyebrow">Firestore Profiles</p>
-          <h1 id="form-title">自己紹介カード管理</h1>
+          <h1 id="page-title">自己紹介カード管理</h1>
+          <p className="notice">
+            現在はダミーデータで動作しています。Firestore 接続前の画面確認用です。
+          </p>
+          {message && <p className="status-message">{message}</p>}
         </div>
 
-        <p className="notice">
-          現在はダミーデータで動作しています。Firestore 接続前の画面確認用です。
-        </p>
-
-        {message && <p className="status-message">{message}</p>}
-
-        <form className="profile-form" onSubmit={handleSubmit}>
-          <label>
-            名前
-            <input
-              type="text"
-              value={form.name}
-              onChange={(event) => setForm({ ...form, name: event.target.value })}
-              placeholder="山田 太郎"
-              maxLength={40}
-              required
-            />
-          </label>
-
-          <div className="form-grid">
-            <label>
-              年齢
-              <input
-                type="number"
-                min="0"
-                max="120"
-                value={form.age}
-                onChange={(event) =>
-                  setForm({ ...form, age: Number(event.target.value) })
-                }
-                required
-              />
-            </label>
-
-            <label>
-              性別
-              <select
-                value={form.gender}
-                onChange={(event) =>
-                  setForm({ ...form, gender: event.target.value as Gender })
-                }
-              >
-                {genders.map((gender) => (
-                  <option key={gender} value={gender}>
-                    {gender}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <label>
-            自己紹介
-            <textarea
-              value={form.bio}
-              onChange={(event) => setForm({ ...form, bio: event.target.value })}
-              placeholder="好きなこと、得意なこと、ひとこと紹介など"
-              rows={5}
-              maxLength={240}
-              required
-            />
-          </label>
-
-          <div className="form-actions">
-            <button type="submit" className="primary-button" disabled={isSaving}>
-              {editingId ? '更新する' : '追加する'}
-            </button>
-            {editingId && (
-              <button type="button" className="ghost-button" onClick={resetForm}>
-                キャンセル
-              </button>
-            )}
-          </div>
-        </form>
+        <button
+          type="button"
+          className="primary-button add-profile-button"
+          onClick={openAddModal}
+        >
+          追加
+        </button>
       </section>
+
+      {isAddOpen && (
+        <div className="modal-backdrop" role="presentation">
+          <section
+            className="modal-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-profile-title"
+          >
+            <div className="modal-header">
+              <div>
+                <p className="eyebrow">New Profile</p>
+                <h2 id="add-profile-title">カードを追加</h2>
+              </div>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="追加フォームを閉じる"
+                onClick={closeAddModal}
+              >
+                x
+              </button>
+            </div>
+
+            <ProfileForm
+              form={addForm}
+              submitLabel="追加する"
+              onChange={setAddForm}
+              onCancel={closeAddModal}
+              onSubmit={handleAddSubmit}
+            />
+          </section>
+        </div>
+      )}
 
       <section className="panel list-panel" aria-labelledby="list-title">
         <div className="list-header">
@@ -350,28 +431,46 @@ function App() {
           <div className="profile-list">
             {visibleProfiles.map((profile) => (
               <article className="profile-card" key={profile.id}>
-                <div className="card-main">
-                  <div>
-                    <h3>{profile.name}</h3>
-                    <p className="meta">
-                      {profile.age}歳 / {profile.gender}
-                    </p>
+                {editingId === profile.id ? (
+                  <div className="inline-edit">
+                    <div className="inline-edit-header">
+                      <p className="eyebrow">Edit</p>
+                      <h3>{profile.name}</h3>
+                    </div>
+                    <ProfileForm
+                      form={editForm}
+                      submitLabel="更新する"
+                      onChange={setEditForm}
+                      onCancel={cancelEdit}
+                      onSubmit={handleUpdateSubmit}
+                    />
                   </div>
-                  <p className="bio">{profile.bio}</p>
-                </div>
+                ) : (
+                  <>
+                    <div className="card-main">
+                      <div>
+                        <h3>{profile.name}</h3>
+                        <p className="meta">
+                          {profile.age}歳 / {profile.gender}
+                        </p>
+                      </div>
+                      <p className="bio">{profile.bio}</p>
+                    </div>
 
-                <div className="card-actions">
-                  <button type="button" onClick={() => startEdit(profile)}>
-                    編集
-                  </button>
-                  <button
-                    type="button"
-                    className="danger-button"
-                    onClick={() => void handleDelete(profile)}
-                  >
-                    削除
-                  </button>
-                </div>
+                    <div className="card-actions">
+                      <button type="button" onClick={() => startEdit(profile)}>
+                        編集
+                      </button>
+                      <button
+                        type="button"
+                        className="danger-button"
+                        onClick={() => void handleDelete(profile)}
+                      >
+                        削除
+                      </button>
+                    </div>
+                  </>
+                )}
               </article>
             ))}
           </div>

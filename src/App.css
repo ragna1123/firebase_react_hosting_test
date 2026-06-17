@@ -1,10 +1,15 @@
 .app-shell {
-  display: grid;
-  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
-  gap: 24px;
   width: min(1180px, calc(100% - 32px));
   margin: 0 auto;
   padding: 32px 0;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: flex-start;
+  margin-bottom: 24px;
 }
 
 .panel {
@@ -14,28 +19,16 @@
   box-shadow: var(--shadow);
 }
 
-.form-panel,
 .list-panel {
   padding: 24px;
 }
 
-.form-panel {
-  align-self: start;
-  position: sticky;
-  top: 24px;
-}
-
-.section-heading,
 .list-header {
   display: flex;
   justify-content: space-between;
   gap: 16px;
   align-items: flex-start;
   margin-bottom: 20px;
-}
-
-.section-heading {
-  display: block;
 }
 
 .eyebrow {
@@ -58,12 +51,16 @@
 }
 
 .notice {
+  max-width: 620px;
+  margin-top: 14px;
   color: #7a4a00;
   background: #fff6df;
   border: 1px solid #f0d08a;
 }
 
 .status-message {
+  max-width: 620px;
+  margin-top: 10px;
   color: #064d46;
   background: #e7f7f4;
   border: 1px solid #9edbd2;
@@ -181,6 +178,18 @@ button:disabled {
   color: #b42323;
 }
 
+.add-profile-button {
+  min-width: 104px;
+}
+
+.icon-button {
+  width: 38px;
+  min-width: 38px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+
 .count-badge {
   min-width: 56px;
   border-radius: 999px;
@@ -202,7 +211,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 190px;
+  min-height: 206px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--card);
@@ -246,6 +255,56 @@ button:disabled {
   margin-top: 18px;
 }
 
+.inline-edit {
+  display: grid;
+  gap: 14px;
+}
+
+.inline-edit-header h3 {
+  margin: 0;
+}
+
+.inline-edit .profile-form {
+  gap: 12px;
+}
+
+.inline-edit .profile-form textarea {
+  min-height: 96px;
+}
+
+.inline-edit .form-actions {
+  justify-content: flex-end;
+}
+
+.modal-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 26, 0.55);
+}
+
+.modal-panel {
+  width: min(520px, 100%);
+  max-height: min(720px, calc(100svh - 40px));
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+  padding: 24px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
 .pagination {
   justify-content: center;
   margin-top: 22px;
@@ -259,23 +318,21 @@ button:disabled {
   text-align: center;
 }
 
-@media (max-width: 900px) {
-  .app-shell {
-    grid-template-columns: 1fr;
-  }
-
-  .form-panel {
-    position: static;
-  }
-}
-
 @media (max-width: 640px) {
   .app-shell {
     width: min(100% - 20px, 1180px);
     padding: 16px 0;
   }
 
-  .form-panel,
+  .page-header {
+    display: grid;
+    gap: 16px;
+  }
+
+  .add-profile-button {
+    width: 100%;
+  }
+
   .list-panel {
     padding: 18px;
   }
@@ -285,14 +342,16 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
-  .form-actions,
   .card-actions {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .form-actions button,
   .card-actions button {
     width: 100%;
+  }
+
+  .modal-panel {
+    padding: 18px;
   }
 }

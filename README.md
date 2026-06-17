@@ -21,6 +21,13 @@ cp .env.example .env
 The app reads and writes profile cards from the `profiles` collection in
 Cloud Firestore.
 
+For local browsing through Tailscale or another hostname, set a comma-separated
+allowlist in `.env`.
+
+```sh
+VITE_ALLOWED_HOSTS=your-local-hostname.example
+```
+
 ## Development
 
 ```sh
